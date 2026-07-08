@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yobody Testing and Release Process</title>
+<style>
+  :root {
+    --ink: #16202e; --body: #3d4756; --muted: #5f6875; --line: #d3d8df;
+    --bg: #e7e9ee; --panel: #ffffff; --stage: #27344a; --stage-2: #2f3f59;
+    --accent: #216c78; --accent-deep: #17505a; --accent-soft: #e7f1f2; --accent-line: #bcd8db;
+    --amber: #8f6216; --amber-soft: #f6efe1; --amber-line: #e6d6b4;
+    --slate-soft: #e9edf3; --slate-line: #d0d7e0;
+    --shadow: 0 1px 2px rgba(20,30,45,.05), 0 6px 22px rgba(20,30,45,.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 22px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 60px 44px 84px; }
+
+  .doc-head { margin-bottom: 52px; }
+  .eyebrow { font-size: 16px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 14px; }
+  h1 { font-size: 52px; line-height: 1.08; color: var(--ink); font-weight: 680; margin: 0 0 18px; letter-spacing: -.015em; }
+  .lede { font-size: 24px; color: var(--muted); margin: 0; max-width: 900px; line-height: 1.5; }
+
+  .section { margin-top: 66px; }
+  .section-head { display: flex; align-items: baseline; gap: 18px; margin-bottom: 12px; }
+  .section-num { font-size: 19px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+  h2 { font-size: 33px; color: var(--ink); font-weight: 660; margin: 0; letter-spacing: -.01em; }
+  .section-note { margin: 0 0 34px; color: var(--muted); font-size: 21px; max-width: 980px; line-height: 1.5; }
+
+  /* pipeline glance */
+  .flow { display: flex; flex-wrap: nowrap; align-items: stretch; overflow-x: auto; }
+  .stage { flex: 1 1 0; min-width: 184px; background: var(--stage); color: #fff; border-radius: 16px; padding: 26px 24px 28px; }
+  .stage:nth-child(5) { background: var(--stage-2); }
+  .stage-k { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: #9fb0c4; font-weight: 700; margin: 0 0 10px; }
+  .stage-name { font-size: 30px; font-weight: 680; color: #fff; margin: 0 0 10px; letter-spacing: -.01em; }
+  .stage-desc { font-size: 18px; color: #c5d0dd; margin: 0; line-height: 1.4; }
+  .conn { flex: 0 0 108px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .conn-gate { background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; padding: 9px 17px; border-radius: 40px; white-space: nowrap; box-shadow: 0 3px 9px rgba(33,108,120,.32); }
+  .conn-gate.light { background: #7c95a0; box-shadow: none; }
+  .conn-line { width: 100%; height: 3px; background: #b4bcc7; position: relative; }
+  .conn-line::after { content: ""; position: absolute; right: -2px; top: -6px; border-left: 12px solid #b4bcc7; border-top: 7.5px solid transparent; border-bottom: 7.5px solid transparent; }
+  .legend { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 24px; font-size: 18px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 10px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .dot.heavy { background: var(--accent); } .dot.lite { background: #7c95a0; }
+
+  /* Ihsan */
+  .ihsan-intro { background: var(--panel); border: 1px solid var(--line); border-radius: 16px 16px 0 0; border-bottom: none; padding: 26px 30px; box-shadow: var(--shadow); font-size: 20px; color: var(--body); line-height: 1.5; }
+  .ihsan-intro strong { color: var(--ink); font-weight: 660; }
+  .two-roles { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-top: none; border-radius: 0 0 16px 16px; overflow: hidden; box-shadow: var(--shadow); }
+  .role.a { border-right: 1px solid var(--line); }
+  .role-head { padding: 22px 30px 18px; }
+  .role.a .role-head { background: var(--slate-soft); border-bottom: 1px solid var(--slate-line); }
+  .role.b .role-head { background: var(--accent-soft); border-bottom: 1px solid var(--accent-line); }
+  .role-tag { font-size: 14px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; margin: 0 0 6px; }
+  .role.a .role-tag { color: var(--stage); } .role.b .role-tag { color: var(--accent-deep); }
+  .role-title { font-size: 26px; font-weight: 670; color: var(--ink); margin: 0; letter-spacing: -.01em; }
+  .role-title small { display:block; font-size: 16px; font-weight: 500; color: var(--muted); margin-top: 4px; letter-spacing: 0; }
+  .role-rows { padding: 8px 30px 26px; }
+  .rrow { display: grid; grid-template-columns: 118px 1fr; gap: 14px; padding: 13px 0; border-bottom: 1px solid #eef1f4; }
+  .rrow:last-child { border-bottom: none; }
+  .rlabel { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding-top: 3px; }
+  .rval { font-size: 19px; color: var(--body); line-height: 1.4; }
+  .rval .no { color: #8a94a1; font-weight: 640; } .rval .yes { color: var(--accent-deep); font-weight: 660; }
+
+  /* SWIMLANE: which test runs where */
+  .type-legend { display: flex; flex-wrap: wrap; gap: 26px; margin-bottom: 22px; font-size: 17px; color: var(--muted); }
+  .type-legend span { display: inline-flex; align-items: center; gap: 9px; }
+  .sq { width: 15px; height: 15px; border-radius: 4px; display: inline-block; }
+  .sq.auto { background: #8794a6; } .sq.human { background: #c79a4b; } .sq.rare { background: var(--accent); }
+
+  .swim { display: grid; grid-template-columns: 1fr 172px 1fr 172px 1fr 172px 1fr; align-items: start; }
+  .lane { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); background: var(--panel); }
+  .lane-head { background: var(--stage); color: #fff; padding: 18px 18px 16px; }
+  .lane:nth-of-type(7) .lane-head { background: var(--stage-2); }
+  .lane-name { font-size: 22px; font-weight: 680; margin: 0 0 4px; }
+  .lane-owner { font-size: 14px; color: #a9b6c6; margin: 0; }
+  .lane-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .tchip { border: 1px solid var(--line); border-left: 5px solid #8794a6; border-radius: 8px; padding: 10px 12px; background: #fbfcfd; }
+  .tchip.auto { border-left-color: #8794a6; } .tchip.human { border-left-color: #c79a4b; } .tchip.rare { border-left-color: var(--accent); }
+  .tchip .tn { font-size: 16.5px; font-weight: 640; color: var(--ink); display: block; line-height: 1.25; }
+  .tchip .tc { font-size: 13.5px; color: var(--muted); display: block; margin-top: 3px; }
+
+  .gate-col { display: flex; flex-direction: column; align-items: center; padding: 0 12px; }
+  .gate-col .gtop { display: flex; flex-direction: column; align-items: center; padding-top: 24px; }
+  .gchip { background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; padding: 7px 15px; border-radius: 40px; white-space: nowrap; box-shadow: 0 3px 9px rgba(33,108,120,.3); }
+  .gchip.light { background: #7c95a0; box-shadow: none; }
+  .garrow { color: #b4bcc7; font-size: 24px; line-height: 1; margin: 6px 0 10px; }
+  .gcard { background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 10px; padding: 12px 13px; width: 100%; }
+  .gcard.light { background: var(--slate-soft); border-color: var(--slate-line); }
+  .gcard .gk { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; color: var(--accent-deep); margin: 0 0 8px; }
+  .gcard.light .gk { color: var(--stage); }
+  .gcard ul { margin: 0; padding: 0; list-style: none; }
+  .gcard li { font-size: 14.5px; color: var(--body); line-height: 1.35; padding: 3px 0 3px 16px; position: relative; }
+  .gcard li::before { content: ""; position: absolute; left: 0; top: 9px; width: 7px; height: 7px; border: 2px solid var(--accent); border-radius: 2px; }
+  .gcard.light li::before { border-color: #8794a6; }
+
+  /* seven checks defined */
+  .checks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+  .check-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 24px 26px 22px; display: flex; flex-direction: column; }
+  .check-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+  .check-id { display: flex; align-items: baseline; gap: 12px; }
+  .check-no { font-size: 16px; font-weight: 700; color: var(--accent); }
+  .check-name { font-size: 24px; font-weight: 670; color: var(--ink); margin: 0; letter-spacing: -.01em; }
+  .pill { display: inline-block; font-size: 15px; font-weight: 700; padding: 5px 14px; border-radius: 30px; white-space: nowrap; flex: none; }
+  .pill.auto { background: var(--slate-soft); color: var(--stage); }
+  .pill.rare { background: var(--accent-soft); color: var(--accent-deep); }
+  .pill.human { background: var(--amber-soft); color: var(--amber); }
+  .includes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .ttag { font-size: 15px; font-weight: 600; color: var(--accent-deep); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 8px; padding: 4px 11px; }
+  .goal { font-size: 18.5px; color: var(--body); margin: 0 0 20px; line-height: 1.45; flex: 1; }
+  .goal b { color: var(--ink); font-weight: 640; }
+  .cmeta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; border-top: 1px solid #eef1f4; padding-top: 16px; }
+  .cmeta div { display: flex; flex-direction: column; gap: 3px; }
+  .cmeta .k { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .cmeta .v { font-size: 17px; color: var(--ink); font-weight: 600; }
+
+  /* frequency */
+  .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; font-size: 16px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 20px 28px; background: #f4f6f8; border-bottom: 1px solid var(--line); }
+  tbody td { padding: 22px 28px; font-size: 20px; color: var(--body); border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td.check { color: var(--ink); font-weight: 640; width: 32%; }
+  .cost { font-size: 18px; color: var(--muted); }
+
+  .footnote { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; font-size: 17px; color: var(--muted); }
+  .footnote strong { color: var(--ink); font-weight: 660; }
+
+  @media (max-width: 1040px) {
+    .flow { flex-direction: column; } .conn { flex-direction: row; padding: 16px 0; } .conn-line { width: 48px; }
+    .two-roles { grid-template-columns: 1fr; } .role.a { border-right: none; border-bottom: 1px solid var(--line); }
+    .swim { grid-template-columns: 1fr; gap: 16px; } .gate-col { flex-direction: row; padding: 6px 0; }
+    .gate-col .gtop { padding-top: 0; } .gcard { max-width: 520px; }
+    .checks { grid-template-columns: 1fr; } h1 { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="doc-head">
+    <p class="eyebrow">Yobody &nbsp;&middot;&nbsp; Quality System</p>
+    <h1>Testing and Release Process</h1>
+    <p class="lede">How work moves from a developer's machine to production, what has to be true at each step, and who owns it. Three gates, most checks automated, human effort concentrated where it pays off.</p>
+  </div>
+
+  <!-- 01 -->
+  <div class="section">
+    <div class="section-head"><span class="section-num">01</span><h2>The pipeline at a glance</h2></div>
+    <p class="section-note">Work flows left to right toward production through four locations. A gate sits between each. Two gates are heavy and do the real work, the middle one is light.</p>
+    <div class="flow">
+      <div class="stage"><p class="stage-k">Location 1</p><p class="stage-name">Local</p><p class="stage-desc">The developer's machine. Build and self-check.</p></div>
+      <div class="conn"><span class="conn-gate">Gate 1</span><span class="conn-line"></span></div>
+      <div class="stage"><p class="stage-k">Location 2</p><p class="stage-name">Dev</p><p class="stage-desc">Features come together and are accepted to spec.</p></div>
+      <div class="conn"><span class="conn-gate light">Gate 2</span><span class="conn-line"></span></div>
+      <div class="stage"><p class="stage-k">Location 3</p><p class="stage-name">Staging</p><p class="stage-desc">The frozen candidate is validated before release.</p></div>
+      <div class="conn"><span class="conn-gate">Gate 3</span><span class="conn-line"></span></div>
+      <div class="stage"><p class="stage-k">Location 4</p><p class="stage-name">Production</p><p class="stage-desc">Live, with a smoke check and constant monitoring.</p></div>
+    </div>
+    <div class="legend">
+      <span><span class="dot heavy"></span> Gates 1 and 3: heavy, where the real work happens</span>
+      <span><span class="dot lite"></span> Gate 2: light, just freezes an accepted candidate</span>
+    </div>
+  </div>
+
+  <!-- 02 Ihsan -->
+  <div class="section">
+    <div class="section-head"><span class="section-num">02</span><h2>Ihsan's two roles</h2></div>
+    <p class="section-note">Ihsan is not only the tester. He also authors the feature specs. That gives him two different testing jobs, and they run in two different places.</p>
+    <div class="ihsan-intro">Because Ihsan <strong>writes the specs</strong>, he can check features against them fast, in dev, as they are built. Because he is the <strong>QA tester</strong>, he also runs the deliberate validation that decides whether a release ships. Same person, two jobs, kept separate on purpose.</div>
+    <div class="two-roles">
+      <div class="role a">
+        <div class="role-head"><p class="role-tag">Job 1 &middot; in Dev</p><p class="role-title">Build it right<small>Helps the feature get built correctly</small></p></div>
+        <div class="role-rows">
+          <div class="rrow"><span class="rlabel">What</span><span class="rval">Ihsan's QA: Acceptance Testing and Exploratory Testing</span></div>
+          <div class="rrow"><span class="rlabel">Why</span><span class="rval">He wrote the spec, so he checks each feature against it as it is built, and catches problems on the spot</span></div>
+          <div class="rrow"><span class="rlabel">Where</span><span class="rval">Dev, sitting with the developers</span></div>
+          <div class="rrow"><span class="rlabel">A gate?</span><span class="rval"><span class="no">No.</span> Part of building</span></div>
+          <div class="rrow"><span class="rlabel">Pace</span><span class="rval">Fast, collaborative, continuous</span></div>
+        </div>
+      </div>
+      <div class="role b">
+        <div class="role-head"><p class="role-tag">Job 2 &middot; in Staging</p><p class="role-title">Decide if it ships<small>Validates the release candidate</small></p></div>
+        <div class="role-rows">
+          <div class="rrow"><span class="rlabel">What</span><span class="rval">Regression, then Experience and Safety Review</span></div>
+          <div class="rrow"><span class="rlabel">Why</span><span class="rval">Confirm nothing important broke, and it is safe and right to release</span></div>
+          <div class="rrow"><span class="rlabel">Where</span><span class="rval">Staging, on the frozen candidate</span></div>
+          <div class="rrow"><span class="rlabel">A gate?</span><span class="rval"><span class="yes">Yes.</span> Feeds Gate 3</span></div>
+          <div class="rrow"><span class="rlabel">Pace</span><span class="rval">Deliberate, once per release candidate</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 SWIMLANE -->
+  <div class="section">
+    <div class="section-head"><span class="section-num">03</span><h2>Which tests run where</h2></div>
+    <p class="section-note">The same pipeline, opened up. Each lane shows the tests that run in that location, colored by type. The cards between lanes are the gates: what must be true to move on.</p>
+
+    <div class="type-legend">
+      <span><span class="sq auto"></span> Automated</span>
+      <span><span class="sq human"></span> Human</span>
+      <span><span class="sq rare"></span> AI sims, run rarely</span>
+    </div>
+
+    <div class="swim">
+      <!-- Local -->
+      <div class="lane">
+        <div class="lane-head"><p class="lane-name">Local</p><p class="lane-owner">Owner: Developer</p></div>
+        <div class="lane-body">
+          <div class="tchip auto"><span class="tn">Automated Checks</span><span class="tc">Static, Unit, Integration &middot; every push</span></div>
+          <div class="tchip human"><span class="tn">Developer runs the feature</span><span class="tc">not just compiles it</span></div>
+        </div>
+      </div>
+      <!-- Gate 1 -->
+      <div class="gate-col"><div class="gtop"><span class="gchip">Gate 1</span><span class="garrow">&rarr;</span></div>
+        <div class="gcard"><p class="gk">Ready for QA</p><ul><li>Automated Checks pass</li><li>Developer ran it</li></ul></div>
+      </div>
+      <!-- Dev -->
+      <div class="lane">
+        <div class="lane-head"><p class="lane-name">Dev</p><p class="lane-owner">Owner: Developers with Ihsan</p></div>
+        <div class="lane-body">
+          <div class="tchip auto"><span class="tn">Automated Checks</span><span class="tc">in CI &middot; every push</span></div>
+          <div class="tchip auto"><span class="tn">Interface Tests</span><span class="tc">Playwright &middot; on merge</span></div>
+          <div class="tchip human"><span class="tn">Ihsan's QA: Acceptance</span><span class="tc">against the spec &middot; continuous</span></div>
+          <div class="tchip human"><span class="tn">Ihsan's QA: Exploratory</span><span class="tc">as a persona &middot; risky changes</span></div>
+          <div class="tchip rare"><span class="tn">AI Behavior Sims</span><span class="tc">CallSim, TimeSim &middot; nightly, on demand</span></div>
+        </div>
+      </div>
+      <!-- Gate 2 -->
+      <div class="gate-col"><div class="gtop"><span class="gchip light">Gate 2</span><span class="garrow">&rarr;</span></div>
+        <div class="gcard light"><p class="gk">Ready for Staging</p><ul><li>Accepted to spec by Ihsan</li><li>Regression subset green</li><li>Candidate frozen</li></ul></div>
+      </div>
+      <!-- Staging -->
+      <div class="lane">
+        <div class="lane-head"><p class="lane-name">Staging</p><p class="lane-owner">Owner: Ihsan and David</p></div>
+        <div class="lane-body">
+          <div class="tchip human"><span class="tn">Regression</span><span class="tc">critical path &middot; full run</span></div>
+          <div class="tchip rare"><span class="tn">CallSim</span><span class="tc">full, if coach or calls changed</span></div>
+          <div class="tchip rare"><span class="tn">TimeSim</span><span class="tc">full, if timing changed</span></div>
+          <div class="tchip human"><span class="tn">Experience Review</span><span class="tc">David, and TJ for taste</span></div>
+          <div class="tchip human"><span class="tn">Safety Review</span><span class="tc">terminal, never deferred</span></div>
+        </div>
+      </div>
+      <!-- Gate 3 -->
+      <div class="gate-col"><div class="gtop"><span class="gchip">Gate 3</span><span class="garrow">&rarr;</span></div>
+        <div class="gcard"><p class="gk">Ready for Production</p><ul><li>Regression green</li><li>Sims pass if relevant</li><li>Safety clear</li><li>Experience approved</li><li>No open Critical</li></ul></div>
+      </div>
+      <!-- Production -->
+      <div class="lane">
+        <div class="lane-head"><p class="lane-name">Production</p><p class="lane-owner">Owner: David and developers</p></div>
+        <div class="lane-body">
+          <div class="tchip human"><span class="tn">Post-deploy smoke test</span><span class="tc">critical path &middot; after deploy</span></div>
+          <div class="tchip auto"><span class="tn">Production Monitoring</span><span class="tc">call success, cron, webhooks &middot; always</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 seven checks defined -->
+  <div class="section">
+    <div class="section-head"><span class="section-num">04</span><h2>The seven checks, defined</h2></div>
+    <p class="section-note">The map above shows where each check runs. This is what each one is: the tests inside it, its goal, its owner, and its stage.</p>
+    <div class="checks">
+      <div class="check-card">
+        <div class="check-top"><div class="check-id"><span class="check-no">01</span><p class="check-name">Automated Checks</p></div><span class="pill auto">Automated</span></div>
+        <div class="includes"><span class="ttag">Static Analysis</span><span class="ttag">Unit Tests</span><span class="ttag">Integration Tests</span></div>
+        <p class="goal"><b>Goal.</b> Prove the code is sound before a human looks at it: it compiles, its logic is correct, and connected parts work across Supabase, Stripe, Vapi, Twilio, SendGrid, and cron.</p>
+        <div class="cmeta"><div><span class="k">Owner</span><span class="v">Developer</span></div><div><span class="k">Stage</span><span class="v">Local, Dev CI</span></div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-top"><div class="check-id"><span class="check-no">02</span><p class="check-name">Interface Tests</p></div><span class="pill auto">Automated</span></div>
+        <div class="includes"><span class="ttag">Playwright, end to end</span></div>
+        <p class="goal"><b>Goal.</b> Prove a real user can complete a journey through the interface: signup, onboarding, dashboard, billing, leaderboard.</p>
+        <div class="cmeta"><div><span class="k">Owner</span><span class="v">Developer</span></div><div><span class="k">Stage</span><span class="v">Dev CI, Staging</span></div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-top"><div class="check-id"><span class="check-no">03</span><p class="check-name">AI Behavior Sims</p></div><span class="pill rare">Runs rarely</span></div>
+        <div class="includes"><span class="ttag">CallSim</span><span class="ttag">TimeSim</span></div>
+        <p class="goal"><b>Goal.</b> Prove the coach behaves. CallSim: the coach handles a call and captures the right data. TimeSim: the relationship stays coherent over weeks. Facts asserted, quality scored by a rubric.</p>
+        <div class="cmeta"><div><span class="k">Owner</span><span class="v">Dev runs, Ihsan reviews</span></div><div><span class="k">Stage</span><span class="v">Dev, Staging</span></div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-top"><div class="check-id"><span class="check-no">04</span><p class="check-name">Ihsan's QA</p></div><span class="pill human">Human</span></div>
+        <div class="includes"><span class="ttag">Acceptance Testing</span><span class="ttag">Exploratory Testing</span></div>
+        <p class="goal"><b>Goal.</b> Prove the feature is what was asked for and survives a smart human trying to break it. Acceptance checks it against the spec; Exploratory finds what scripts miss.</p>
+        <div class="cmeta"><div><span class="k">Owner</span><span class="v">Ihsan</span></div><div><span class="k">Stage</span><span class="v">Dev</span></div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-top"><div class="check-id"><span class="check-no">05</span><p class="check-name">Regression</p></div><span class="pill human">Human + auto</span></div>
+        <div class="includes"><span class="ttag">Critical-path suite</span></div>
+        <p class="goal"><b>Goal.</b> Prove that fixing or adding something did not break something else. A short suite of must-work flows, seeded from failures already on our board.</p>
+        <div class="cmeta"><div><span class="k">Owner</span><span class="v">Ihsan runs, David confirms</span></div><div><span class="k">Stage</span><span class="v">Dev CI, Staging</span></div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-top"><div class="check-id"><span class="check-no">06</span><p class="check-name">Experience and Safety Review</p></div><span class="pill human">Human</span></div>
+        <div class="includes"><span class="ttag">Experience Review</span><span class="ttag">Safety Review</span></div>
+        <p class="goal"><b>Goal.</b> Prove it is clear and right, not just working (Experience), and that it cannot harm a user through health, allergens, wrong contact, or data exposure (Safety, terminal).</p>
+        <div class="cmeta"><div><span class="k">Owner</span><span class="v">David, TJ for taste</span></div><div><span class="k">Stage</span><span class="v">Staging</span></div></div>
+      </div>
+      <div class="check-card">
+        <div class="check-top"><div class="check-id"><span class="check-no">07</span><p class="check-name">Production Monitoring</p></div><span class="pill auto">Automated</span></div>
+        <div class="includes"><span class="ttag">Post-deploy smoke</span><span class="ttag">Live alerts</span></div>
+        <p class="goal"><b>Goal.</b> Prove the system works live, on real cron, at real times. Catches the runtime and temporal bugs that only show up in production, like whether the 8am call actually fired.</p>
+        <div class="cmeta"><div><span class="k">Owner</span><span class="v">David and developers</span></div><div><span class="k">Stage</span><span class="v">Production</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 05 frequency -->
+  <div class="section">
+    <div class="section-head"><span class="section-num">05</span><h2>How often each check runs</h2></div>
+    <p class="section-note">This is what keeps the process cheap. A normal push triggers only the first row. The expensive checks run on a schedule or before a release, never on a developer's keystroke.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Check</th><th>How often</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td class="check">Automated Checks</td><td>Every push, automatic</td><td class="cost">Seconds, nobody watches</td></tr>
+          <tr><td class="check">Interface Tests</td><td>On merge to dev, and in release Regression</td><td class="cost">Minutes, automatic</td></tr>
+          <tr><td class="check">AI Behavior Sims</td><td>On demand, nightly, and once before a release that touched coach or timing. Never on push</td><td class="cost">The expensive check, kept rare on purpose</td></tr>
+          <tr><td class="check">Ihsan's QA</td><td>Continuously in dev, as features come together</td><td class="cost">Human time, already lean</td></tr>
+          <tr><td class="check">Regression</td><td>Full run on Staging before a release</td><td class="cost">Concentrated at one point</td></tr>
+          <tr><td class="check">Experience and Safety Review</td><td>On Staging at Gate 3</td><td class="cost">Human time</td></tr>
+          <tr><td class="check">Production Monitoring</td><td>Always, in Production</td><td class="cost">Catches what only shows up live</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footnote">
+    <span>Draft v0.5 &nbsp;&middot;&nbsp; Owner: David</span>
+    <span>The pipeline can be color-coded <strong>red, amber, green</strong> to manage live status.</span>
+  </div>
+
+</div>
+</body>
+</html>
